@@ -31,6 +31,7 @@ li span{display:block;color:var(--mute);font-size:.82rem}
 <h2 id="indh">핵심 지표</h2><div id="ind"></div>
 <h2>기사</h2><ul id="list"></ul>
 <footer id="foot"></footer>
+<details id="st" class="note"></details>
 </main>
 <script>
 const D=__DATA__,T={us_econ:"미국 경제",kr_econ:"국내 경제",kr_tech:"국내 과학기술",world_tech:"세계 과학기술"},
@@ -47,8 +48,9 @@ function render(){
  <small>${e(i.date)} 기준. 직전 대비 ${df(i.now,i.prev)}, 1년 전 대비 ${df(i.now,i.yearAgo)}.</small>
  <small>최근 10년 범위 ${i.min.toFixed(1)}~${i.max.toFixed(1)} 안에서 ${top<1?"가장 높은 수준":"상위 "+top+"%"}.</small></div>`}).join(""):'<p class="note">지표가 비어 있습니다. FRED_KEY, ECOS_KEY가 등록됐는지 README를 확인하세요.</p>';
  const a=D.articles[tab]||[];
- $("#list").innerHTML=a.length?a.map(x=>`<li><a href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)}</a><span>${e(x.src)}, ${L[x.tier]}, ${new Date(x.ts*1000).toLocaleDateString("ko-KR")}</span></li>`).join(""):'<li class="note">조건에 맞는 기사가 없습니다. config.yml의 출처와 키워드를 확인하세요.</li>';
+ $("#list").innerHTML=a.length?a.map(x=>`<li><a href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)}</a><span>${e(x.src)}, ${L[x.tier]}, ${new Date(x.ts*1000).toLocaleDateString("ko-KR")}</span>${x.orig?`<span>원문: ${e(x.orig)}</span>`:""}</li>`).join(""):'<li class="note">조건에 맞는 기사가 없습니다. config.yml의 출처와 키워드를 확인하세요.</li>';
 }
 $("#foot").textContent=`갱신 ${D.updated} (KST). 허용 목록의 출처만 수집하며 사설·칼럼은 제외합니다.`;
+$("#st").innerHTML="<summary>수집 상태</summary>"+D.status.map(s=>`<div>${e(s.name)} (${T[s.cat]}): ${s.got}건 수신, ${s.kept}건 표시${s.got?"":" — 실패 "+e(s.http||"")+" "+e(s.err)}</div>`).join("");
 render();
 </script></body></html>

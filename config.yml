@@ -15,6 +15,9 @@ sources:
   # gnews: 구글뉴스 검색 피드로 특정 사이트(site:)만 가져옵니다. 주소를 바꾸지 않고 도메인만 고치면 됩니다.
   - {name: 연합뉴스, gnews: true, tier: wire, cat: kr_tech, url: "https://news.google.com/rss/search?q=site:yna.co.kr+(과학+OR+반도체+OR+인공지능+OR+우주)+when:7d&hl=ko&gl=KR&ceid=KR:ko"}
   - {name: 사이언스타임즈, gnews: true, tier: specialist, cat: kr_tech, url: "https://news.google.com/rss/search?q=site:sciencetimes.co.kr+when:14d&hl=ko&gl=KR&ceid=KR:ko"}
+  # 아래 두 줄: 연합뉴스 경제/산업 피드에서 과학기술 단어가 든 기사만 골라 국내 과학기술로 분류(only)
+  - {name: 연합뉴스, tier: wire, cat: kr_tech, url: "https://www.yna.co.kr/rss/economy.xml", only: &t [반도체, 인공지능, AI, 과학, 우주, 배터리, 로봇, 양자, 바이오, 연구팀, 신약, 디스플레이, 통신, 6G, 위성, 데이터센터]}
+  - {name: 연합뉴스, tier: wire, cat: kr_tech, url: "https://www.yna.co.kr/rss/industry.xml", only: *t}
   # 한국은행·통계청·과기정통부 등은 RSS 주소를 확인한 뒤 tier: primary 로 추가하세요.
 filters:
   max_age_days: 14
