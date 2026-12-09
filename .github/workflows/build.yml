@@ -1,4 +1,3 @@
-yaml
 name: build
 on:
   schedule:
