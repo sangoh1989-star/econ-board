@@ -1,6 +1,7 @@
 import os, json, time, datetime as dt
 from calendar import timegm
 import feedparser, requests, yaml
+from urllib.parse import quote
 
 cfg = yaml.safe_load(open("config.yml", encoding="utf-8"))
 F, now = cfg["filters"], time.time()
@@ -8,11 +9,13 @@ F, now = cfg["filters"], time.time()
 def articles():
     out, seen = {}, set()
     for s in cfg["sources"]:
-        feed = feedparser.parse(s["url"], agent="econ-board/1.0")
+        feed = feedparser.parse(quote(s["url"], safe=":/?&=+()%@"), agent="econ-board/1.0")
         if not feed.entries:
             print("경고: 가져오지 못함 ->", s["name"], s["url"]); continue
+        cnt = 0
         for e in feed.entries:
             title, link = e.get("title", "").strip(), e.get("link", "")
+            if s.get("gnews"): title = title.rsplit(" - ", 1)[0]
             ts = e.get("published_parsed") or e.get("updated_parsed")
             if not (title and link and ts) or link in seen: continue
             t = timegm(ts)
@@ -23,6 +26,8 @@ def articles():
             if s["cat"] in F["keyword_cats"] and s["tier"] != "primary" and not any(k.lower() in text for k in F["include_any"]): continue
             seen.add(link)
             out.setdefault(s["cat"], []).append(dict(title=title, url=link, src=s["name"], tier=s["tier"], ts=t))
+            cnt += 1
+            if cnt >= F.get("max_per_src", 99): break
     return {c: sorted(v, key=lambda a: -a["ts"])[:F["max_per_cat"]] for c, v in out.items()}
 
 def series(i):

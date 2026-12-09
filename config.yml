@@ -6,14 +6,20 @@ sources:
   - {name: 미 연준 보도자료, tier: primary, cat: us_econ, url: "https://www.federalreserve.gov/feeds/press_all.xml"}
   - {name: 미 노동통계국, tier: primary, cat: us_econ, url: "https://www.bls.gov/feed/bls_latest.rss"}
   - {name: NPR Economy, tier: wire, cat: us_econ, url: "https://feeds.npr.org/1017/rss.xml"}
-  - {name: MIT Technology Review, tier: specialist, cat: us_tech, url: "https://www.technologyreview.com/feed/"}
-  - {name: Nature News, tier: specialist, cat: us_tech, url: "https://www.nature.com/nature.rss"}
+  - {name: MIT Technology Review, tier: specialist, cat: world_tech, url: "https://www.technologyreview.com/feed/"}
+  - {name: Nature News, tier: specialist, cat: world_tech, url: "https://www.nature.com/nature.rss"}
+  - {name: Science News, tier: specialist, cat: world_tech, url: "https://www.science.org/rss/news_current.xml"}
+  - {name: Ars Technica, tier: specialist, cat: world_tech, url: "https://feeds.arstechnica.com/arstechnica/index"}
+  - {name: The Verge 과학, tier: specialist, cat: world_tech, url: "https://www.theverge.com/rss/science/index.xml"}
   - {name: 연합뉴스 경제, tier: wire, cat: kr_econ, url: "https://www.yna.co.kr/rss/economy.xml"}
-  - {name: 연합뉴스 IT·과학, tier: wire, cat: kr_tech, url: "https://www.yna.co.kr/rss/it.xml"}
+  # gnews: 구글뉴스 검색 피드로 특정 사이트(site:)만 가져옵니다. 주소를 바꾸지 않고 도메인만 고치면 됩니다.
+  - {name: 연합뉴스, gnews: true, tier: wire, cat: kr_tech, url: "https://news.google.com/rss/search?q=site:yna.co.kr+(과학+OR+반도체+OR+인공지능+OR+우주)+when:7d&hl=ko&gl=KR&ceid=KR:ko"}
+  - {name: 사이언스타임즈, gnews: true, tier: specialist, cat: kr_tech, url: "https://news.google.com/rss/search?q=site:sciencetimes.co.kr+when:14d&hl=ko&gl=KR&ceid=KR:ko"}
   # 한국은행·통계청·과기정통부 등은 RSS 주소를 확인한 뒤 tier: primary 로 추가하세요.
 filters:
   max_age_days: 14
-  max_per_cat: 30
+  max_per_cat: 40
+  max_per_src: 10                    # 한 출처가 목록을 독차지하지 않게 하는 상한
   keyword_cats: [us_econ, kr_econ]   # 이 분류만 아래 키워드가 들어간 기사로 좁힙니다
   exclude_title: ["[사설]", "[칼럼]", "[오피니언]", "[기고]", "Opinion:", "Editorial:", "Op-Ed"]
   exclude_url: ["/opinion", "/editorial", "/column", "/commentary"]

@@ -28,12 +28,12 @@ li span{display:block;color:var(--mute);font-size:.82rem}
 <h1>지표로 읽는 경제·과학기술</h1>
 <p class="sub">지표 수치와 과거 비교는 계산값, 기사는 허용한 출처의 것만 모았습니다.</p>
 <nav id="tabs"></nav>
-<h2>핵심 지표</h2><div id="ind"></div>
+<h2 id="indh">핵심 지표</h2><div id="ind"></div>
 <h2>기사</h2><ul id="list"></ul>
 <footer id="foot"></footer>
 </main>
 <script>
-const D=__DATA__,T={us_econ:"미국 경제",us_tech:"미국 과학기술",kr_econ:"국내 경제",kr_tech:"국내 과학기술"},
+const D=__DATA__,T={us_econ:"미국 경제",kr_econ:"국내 경제",kr_tech:"국내 과학기술",world_tech:"세계 과학기술"},
 L={primary:"1차 기관 발표",wire:"사실 보도 중심",specialist:"전문 매체"},$=s=>document.querySelector(s),
 e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),
 df=(a,b)=>(a>b?"▲":a<b?"▼":"–")+Math.abs(a-b).toFixed(2);
@@ -41,7 +41,7 @@ let tab="us_econ";
 function render(){
  const reg=tab.slice(0,2);
  $("#tabs").innerHTML=Object.keys(T).map(k=>`<button class="${k==tab?"on":""}" onclick="tab='${k}';render()">${T[k]}</button>`).join("");
- const ind=D.indicators.filter(i=>i.region==reg);
+ const econ=tab.endsWith("_econ"),ind=econ?D.indicators.filter(i=>i.region==reg):[];$("#indh").hidden=$("#ind").hidden=!econ;
  $("#ind").innerHTML=ind.length?ind.map(i=>{const top=Math.round(100-i.pct);return `<div class="row"><span>${e(i.name)}</span><b>${i.now.toFixed(2)}${e(i.unit)}</b>
  <div class="rule" title="최근 10년 범위 안의 위치"><i style="left:${i.pct}%"></i></div>
  <small>${e(i.date)} 기준. 직전 대비 ${df(i.now,i.prev)}, 1년 전 대비 ${df(i.now,i.yearAgo)}.</small>
