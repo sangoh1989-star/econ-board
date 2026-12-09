@@ -1,33 +1,188 @@
-# 허용 목록: 여기 적힌 출처만 수집됩니다. 추가·삭제는 이 파일만 고치면 됩니다.
-# tier  primary: 1차 기관 발표(키워드 필터 없이 통과) / wire: 사실 보도 중심 / specialist: 전문 매체
-# cat   us_econ, us_tech, kr_econ, kr_tech
-# 피드 주소는 초기 후보입니다. 열리지 않으면 빌드 로그에 경고가 남고 건너뜁니다.
+# 허용 목록 방식으로 운영합니다. 여기에 등록된 출처만 수집하며
+# primary / wire / specialist는 출처 유형이지 매체의 '중립성 점수'가 아닙니다.
+# publisher 값이 같은 피드는 한 매체로 묶어 매체별 상한을 공유합니다.
 sources:
-  - {name: 미 연준 보도자료, tier: primary, cat: us_econ, url: "https://www.federalreserve.gov/feeds/press_all.xml"}
-  - {name: 미 노동통계국, tier: primary, cat: us_econ, url: "https://www.bls.gov/feed/bls_latest.rss"}
-  - {name: NPR Economy, tier: wire, cat: us_econ, url: "https://feeds.npr.org/1017/rss.xml"}
-  - {name: MIT Technology Review, tier: specialist, cat: world_tech, url: "https://www.technologyreview.com/feed/"}
-  - {name: Nature News, tier: specialist, cat: world_tech, url: "https://www.nature.com/nature.rss"}
-  - {name: Science News, tier: specialist, cat: world_tech, url: "https://www.science.org/rss/news_current.xml"}
-  - {name: Ars Technica, tier: specialist, cat: world_tech, url: "https://feeds.arstechnica.com/arstechnica/index"}
-  - {name: The Verge 과학, tier: specialist, cat: world_tech, url: "https://www.theverge.com/rss/science/index.xml"}
-  - {name: 연합뉴스 경제, tier: wire, cat: kr_econ, url: "https://www.yna.co.kr/rss/economy.xml"}
-  # gnews: 구글뉴스 검색 피드로 특정 사이트(site:)만 가져옵니다. 주소를 바꾸지 않고 도메인만 고치면 됩니다.
-  - {name: 연합뉴스, gnews: true, tier: wire, cat: kr_tech, url: "https://news.google.com/rss/search?q=site:yna.co.kr+(과학+OR+반도체+OR+인공지능+OR+우주)+when:7d&hl=ko&gl=KR&ceid=KR:ko"}
-  - {name: 사이언스타임즈, gnews: true, tier: specialist, cat: kr_tech, url: "https://news.google.com/rss/search?q=site:sciencetimes.co.kr+when:14d&hl=ko&gl=KR&ceid=KR:ko"}
-  # 아래 두 줄: 연합뉴스 경제/산업 피드에서 과학기술 단어가 든 기사만 골라 국내 과학기술로 분류(only)
-  - {name: 연합뉴스, tier: wire, cat: kr_tech, url: "https://www.yna.co.kr/rss/economy.xml", only: &t [반도체, 인공지능, AI, 과학, 우주, 배터리, 로봇, 양자, 바이오, 연구팀, 신약, 디스플레이, 통신, 6G, 위성, 데이터센터]}
-  - {name: 연합뉴스, tier: wire, cat: kr_tech, url: "https://www.yna.co.kr/rss/industry.xml", only: *t}
-  # 한국은행·통계청·과기정통부 등은 RSS 주소를 확인한 뒤 tier: primary 로 추가하세요.
+  # 미국 경제: 1차 통계·기관 발표 + 공영/전문 경제 보도
+  - name: 미 연준 보도자료
+    publisher: federal_reserve
+    tier: primary
+    cat: us_econ
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+  - name: 미 노동통계국
+    publisher: bls
+    tier: primary
+    cat: us_econ
+    url: https://www.bls.gov/feed/bls_latest.rss
+  - name: NPR 경제
+    publisher: npr
+    tier: wire
+    cat: us_econ
+    url: https://feeds.npr.org/1017/rss.xml
+  - name: CNBC 경제
+    publisher: cnbc
+    tier: specialist
+    cat: us_econ
+    url: https://www.cnbc.com/id/20910258/device/rss/rss.html
+
+  # 국내 경제: 통신사와 경제 전문 매체를 함께 허용
+  - name: 연합뉴스 경제
+    publisher: yonhap
+    tier: wire
+    cat: kr_econ
+    url: https://www.yna.co.kr/rss/economy.xml
+  - name: 한국경제 경제
+    publisher: hankyung
+    tier: specialist
+    cat: kr_econ
+    url: https://www.hankyung.com/feed/economy
+  - name: 매일경제 경제
+    publisher: mk
+    tier: specialist
+    cat: kr_econ
+    url: https://www.mk.co.kr/rss/30100041/
+
+  # 국내 과학기술: 피드 여러 개를 같은 매체 그룹으로 묶고 키워드로 관련 기사를 선별
+  - name: 연합뉴스 과학기술 검색
+    publisher: yonhap
+    tier: wire
+    cat: kr_tech
+    gnews: true
+    url: "https://news.google.com/rss/search?q=site:yna.co.kr+(과학+OR+반도체+OR+인공지능+OR+우주+OR+배터리+OR+로봇)+when:14d&hl=ko&gl=KR&ceid=KR:ko"
+  - name: 연합뉴스 경제 과학기술
+    publisher: yonhap
+    tier: wire
+    cat: kr_tech
+    only: [반도체, 인공지능, AI, 과학, 우주, 배터리, 로봇, 양자, 바이오, 연구팀, 신약, 디스플레이, 통신, 6G, 위성, 데이터센터]
+    url: https://www.yna.co.kr/rss/economy.xml
+  - name: 연합뉴스 산업 과학기술
+    publisher: yonhap
+    tier: wire
+    cat: kr_tech
+    only: [반도체, 인공지능, AI, 과학, 우주, 배터리, 로봇, 양자, 바이오, 연구팀, 신약, 디스플레이, 통신, 6G, 위성, 데이터센터]
+    url: https://www.yna.co.kr/rss/industry.xml
+  - name: 사이언스타임즈
+    publisher: sciencetimes
+    tier: specialist
+    cat: kr_tech
+    gnews: true
+    url: "https://news.google.com/rss/search?q=site:sciencetimes.co.kr+when:14d&hl=ko&gl=KR&ceid=KR:ko"
+  - name: 전자신문 과학
+    publisher: etnews
+    tier: specialist
+    cat: kr_tech
+    url: http://rss.etnews.com/20.xml
+  - name: 전자신문 AI·SW
+    publisher: etnews
+    tier: specialist
+    cat: kr_tech
+    url: http://rss.etnews.com/04.xml
+  - name: 전자신문 반도체
+    publisher: etnews
+    tier: specialist
+    cat: kr_tech
+    url: http://rss.etnews.com/06063.xml
+  - name: ZDNet Korea
+    publisher: zdnet_korea
+    tier: specialist
+    cat: kr_tech
+    only: [과학, 기술, 반도체, 인공지능, AI, 로봇, 양자, 바이오, 신약, 우주, 배터리, 데이터, 통신, 보안, 소프트웨어, 클라우드, 연구]
+    url: https://feeds.feedburner.com/zdkorea
+
+  # 세계 과학기술: 과학·기술 전문 매체의 주제별 피드
+  - name: MIT Technology Review
+    publisher: mit_technology_review
+    tier: specialist
+    cat: world_tech
+    url: https://www.technologyreview.com/feed/
+  - name: Nature News
+    publisher: nature
+    tier: specialist
+    cat: world_tech
+    url: https://www.nature.com/nature.rss
+  - name: Science News
+    publisher: science
+    tier: specialist
+    cat: world_tech
+    url: https://www.science.org/rss/news_current.xml
+  - name: Ars Technica 과학
+    publisher: ars_technica
+    tier: specialist
+    cat: world_tech
+    url: https://feeds.arstechnica.com/arstechnica/science
+  - name: The Verge 과학
+    publisher: the_verge
+    tier: specialist
+    cat: world_tech
+    url: https://www.theverge.com/rss/science/index.xml
+
 filters:
   max_age_days: 14
   max_per_cat: 40
-  max_per_src: 10                    # 한 출처가 목록을 독차지하지 않게 하는 상한
-  keyword_cats: [us_econ, kr_econ]   # 이 분류만 아래 키워드가 들어간 기사로 좁힙니다
-  exclude_title: ["[사설]", "[칼럼]", "[오피니언]", "[기고]", "Opinion:", "Editorial:", "Op-Ed"]
-  exclude_url: ["/opinion", "/editorial", "/column", "/commentary"]
-  include_any: ["전년 대비", "전월 대비", "전분기", "역대", "통계", "지표", "지수", "금리", "물가", "고용", "성장률", "수출",
-                "year-over-year", "from a year", "highest since", "lowest since", "since 20", "percent", "inflation", "unemployment", "gdp", "index"]
+  max_per_publisher: 6
+  keyword_cats: [us_econ, kr_econ]
+  exclude_title:
+    - "[사설]"
+    - "[칼럼]"
+    - "[오피니언]"
+    - "[기고]"
+    - "Opinion:"
+    - "Editorial:"
+    - "Op-Ed"
+    - "Commentary:"
+    - "칼럼"
+    - "사설"
+  exclude_url: [/opinion, /editorial, /column, /commentary, /op-ed]
+  include_any:
+    - 전년 대비
+    - 전월 대비
+    - 전분기
+    - 역대
+    - 통계
+    - 지표
+    - 지수
+    - 금리
+    - 물가
+    - 고용
+    - 성장률
+    - 수출
+    - year-over-year
+    - from a year
+    - highest since
+    - lowest since
+    - since 20
+    - percent
+    - inflation
+    - unemployment
+    - gdp
+    - index
+  # 키워드는 우선순위에만 쓰고 과학기술 기사를 일괄 탈락시키는 조건으로 쓰지 않습니다.
+  priority_terms:
+    - 전년 대비
+    - 전월 대비
+    - 전분기
+    - 통계
+    - 지표
+    - 데이터
+    - 수치
+    - 증가율
+    - 감소율
+    - 조사 결과
+    - 연구 결과
+    - 실험 결과
+    - 분석 결과
+    - 통계청
+    - 한국은행
+    - 연준
+    - 노동통계국
+    - year-over-year
+    - data show
+    - according to data
+    - study finds
+    - research shows
+    - survey finds
+    - percent
+    - percentage
+
 # ppy: 연간 관측 횟수(월간 12, 분기 4) / yoy: 전년 동기 대비 증감률로 변환
 indicators:
   - {src: fred, id: CPIAUCSL, name: "미국 소비자물가 상승률(전년 대비)", unit: "%", region: us, ppy: 12, yoy: true}
