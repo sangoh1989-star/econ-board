@@ -11,9 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install feedparser requests pyyaml
+      - run: pip install feedparser requests pyyaml deep-translator
       - run: python build.py
-        env: {FRED_KEY: "${{ secrets.FRED_KEY }}", ECOS_KEY: "${{ secrets.ECOS_KEY }}"}
+        env: {FRED_KEY: "${{ secrets.FRED_KEY }}", ECOS_KEY: "${{ secrets.ECOS_KEY }}", ANTHROPIC_KEY: "${{ secrets.ANTHROPIC_KEY }}}
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - id: d
