@@ -24,12 +24,13 @@ ul{list-style:none;padding:0;margin:0}li{padding:11px 0;border-top:1px solid var
 li a{color:var(--ink);text-decoration:none;font-weight:500}li a:hover{text-decoration:underline}
 li span{display:block;color:var(--mute);font-size:.82rem}
 .note,footer{color:var(--mute);font-size:.85rem}footer{margin-top:36px}
+#pref{margin:4px 0 6px}#pref button{font:inherit;font-size:.8rem;margin-left:8px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
 </style></head><body><main>
 <h1>지표로 읽는 경제·과학기술</h1>
 <p class="sub">지표 수치와 과거 비교는 계산값, 기사는 허용한 출처의 것만 모았습니다.</p>
 <nav id="tabs"></nav>
 <h2 id="indh">핵심 지표</h2><div id="ind"></div>
-<h2>기사</h2><ul id="list"></ul>
+<h2>기사</h2><div id="pref" class="note"></div><ul id="list"></ul>
 <footer id="foot"></footer>
 <details id="st" class="note"></details>
 </main>
@@ -39,6 +40,17 @@ L={primary:"1차 기관 발표",wire:"사실 보도 중심",specialist:"전문 �
 e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),
 df=(a,b)=>(a>b?"▲":a<b?"▼":"–")+Math.abs(a-b).toFixed(2);
 let tab="us_econ";
+const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(_){return null}},
+W=()=>{try{return JSON.parse(ls("kw"))||{}}catch(_){return{}}},
+SW=new Set("the and for with from that this are was has have its not but you your will new says say after over into more than about how why what who can could may amid 대비 전년 올해 지난 관련 발표 위해 통해 대한 이후 대해 따라 최대 최근 오늘 내년".split(" ")),
+P=/(에서|에게|으로|이다|하는|했다|한다|들은|은|는|이|가|을|를|의|에|로|와|과|도|만)$/,
+kws=a=>a.kw||(a.kw=[...new Set(((a.title+" "+(a.orig||"")).toLowerCase().match(/[가-힣]{2,}|[a-z][a-z0-9]{2,}/g)||[]).map(w=>/[가-힣]/.test(w)&&w.length>2?w.replace(P,""):w).filter(w=>w.length>=2&&!SW.has(w)))]);
+const DF={};Object.values(D.articles).flat().forEach(a=>kws(a).forEach(k=>DF[k]=(DF[k]||0)+1));
+function bump(a){const w=W();for(const k in w)w[k]*=.97;kws(a).forEach(k=>w[k]=(w[k]||0)+1);
+ ls("kw",JSON.stringify(Object.fromEntries(Object.entries(w).filter(x=>x[1]>.05).sort((p,q)=>q[1]-p[1]).slice(0,300))))}
+["click","auxclick"].forEach(t=>$("#list").addEventListener(t,ev=>{const l=ev.target.closest("a[data-u]");if(!l)return;
+ const x=(D.articles[tab]||[]).find(y=>y.url===l.dataset.u);if(x)bump(x)}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
 function render(){
  const reg=tab.slice(0,2);
  $("#tabs").innerHTML=Object.keys(T).map(k=>`<button class="${k==tab?"on":""}" onclick="tab='${k}';render()">${T[k]}</button>`).join("");
@@ -47,8 +59,13 @@ function render(){
  <div class="rule" title="최근 10년 범위 안의 위치"><i style="left:${i.pct}%"></i></div>
  <small>${e(i.date)} 기준. 직전 대비 ${df(i.now,i.prev)}, 1년 전 대비 ${df(i.now,i.yearAgo)}.</small>
  <small>최근 10년 범위 ${i.min.toFixed(1)}~${i.max.toFixed(1)} 안에서 ${top<1?"가장 높은 수준":"상위 "+top+"%"}.</small></div>`}).join(""):'<p class="note">지표가 비어 있습니다. FRED_KEY, ECOS_KEY가 등록됐는지 README를 확인하세요.</p>';
- const a=D.articles[tab]||[];
- $("#list").innerHTML=a.length?a.map(x=>`<li><a href="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)}</a><span>${e(x.src)}, ${L[x.tier]}, ${new Date(x.ts*1000).toLocaleDateString("ko-KR")}</span>${x.orig?`<span>원문: ${e(x.orig)}</span>`:""}</li>`).join(""):'<li class="note">조건에 맞는 기사가 없습니다. config.yml의 출처와 키워드를 확인하세요.</li>';
+ const w=W(),on=ls("rank")!=="off",ns=Date.now()/1000;
+ const a=(D.articles[tab]||[]).map(x=>{const hit=kws(x).filter(k=>w[k]>.3).sort((p,q)=>w[q]-w[p]);
+  const s=hit.reduce((t,k)=>t+Math.min(w[k],3)/Math.log2(2+DF[k]),0);
+  return{...x,hit:hit.slice(0,3),r:on?s*3+Math.max(0,1-(ns-x.ts)/1209600):x.ts}}).sort((p,q)=>q.r-p.r);
+ const top=Object.entries(w).sort((p,q)=>q[1]-p[1]).slice(0,8).map(x=>e(x[0]));
+ $("#pref").innerHTML=`<label><input type="checkbox" ${on?"checked":""} onchange="ls('rank',this.checked?'on':'off');render()"> 관심순 정렬</label>${top.length?" 관심 키워드: "+top.join(", "):" 기사를 클릭하면 관심 키워드가 쌓입니다."}<button onclick="if(confirm('관심 키워드를 모두 지울까요?')){ls('kw','{}');render()}">초기화</button>`;
+ $("#list").innerHTML=a.length?a.map(x=>`<li><a href="${e(x.url)}" data-u="${e(x.url)}" target="_blank" rel="noopener">${e(x.title)}</a><span>${e(x.src)}, ${L[x.tier]}, ${new Date(x.ts*1000).toLocaleDateString("ko-KR")}${x.hit.length&&on?`, 관심 키워드 ${x.hit.map(e).join("/")}`:""}</span>${x.orig?`<span>원문: ${e(x.orig)}</span>`:""}</li>`).join(""):'<li class="note">조건에 맞는 기사가 없습니다. config.yml의 출처와 키워드를 확인하세요.</li>';
 }
 $("#foot").textContent=`갱신 ${D.updated} (KST). 허용 목록의 출처만 수집하며 사설·칼럼은 제외합니다.`;
 $("#st").innerHTML="<summary>수집 상태</summary>"+D.status.map(s=>`<div>${e(s.name)} (${T[s.cat]}): ${s.got}건 수신, ${s.kept}건 표시${s.got?"":" — 실패 "+e(s.http||"")+" "+e(s.err)}</div>`).join("");
