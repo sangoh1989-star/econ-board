@@ -1,0 +1,30 @@
+# 허용 목록: 여기 적힌 출처만 수집됩니다. 추가·삭제는 이 파일만 고치면 됩니다.
+# tier  primary: 1차 기관 발표(키워드 필터 없이 통과) / wire: 사실 보도 중심 / specialist: 전문 매체
+# cat   us_econ, us_tech, kr_econ, kr_tech
+# 피드 주소는 초기 후보입니다. 열리지 않으면 빌드 로그에 경고가 남고 건너뜁니다.
+sources:
+  - {name: 미 연준 보도자료, tier: primary, cat: us_econ, url: "https://www.federalreserve.gov/feeds/press_all.xml"}
+  - {name: 미 노동통계국, tier: primary, cat: us_econ, url: "https://www.bls.gov/feed/bls_latest.rss"}
+  - {name: NPR Economy, tier: wire, cat: us_econ, url: "https://feeds.npr.org/1017/rss.xml"}
+  - {name: MIT Technology Review, tier: specialist, cat: us_tech, url: "https://www.technologyreview.com/feed/"}
+  - {name: Nature News, tier: specialist, cat: us_tech, url: "https://www.nature.com/nature.rss"}
+  - {name: 연합뉴스 경제, tier: wire, cat: kr_econ, url: "https://www.yna.co.kr/rss/economy.xml"}
+  - {name: 연합뉴스 IT·과학, tier: wire, cat: kr_tech, url: "https://www.yna.co.kr/rss/it.xml"}
+  # 한국은행·통계청·과기정통부 등은 RSS 주소를 확인한 뒤 tier: primary 로 추가하세요.
+filters:
+  max_age_days: 14
+  max_per_cat: 30
+  keyword_cats: [us_econ, kr_econ]   # 이 분류만 아래 키워드가 들어간 기사로 좁힙니다
+  exclude_title: ["[사설]", "[칼럼]", "[오피니언]", "[기고]", "Opinion:", "Editorial:", "Op-Ed"]
+  exclude_url: ["/opinion", "/editorial", "/column", "/commentary"]
+  include_any: ["전년 대비", "전월 대비", "전분기", "역대", "통계", "지표", "지수", "금리", "물가", "고용", "성장률", "수출",
+                "year-over-year", "from a year", "highest since", "lowest since", "since 20", "percent", "inflation", "unemployment", "gdp", "index"]
+# ppy: 연간 관측 횟수(월간 12, 분기 4) / yoy: 전년 동기 대비 증감률로 변환
+indicators:
+  - {src: fred, id: CPIAUCSL, name: "미국 소비자물가 상승률(전년 대비)", unit: "%", region: us, ppy: 12, yoy: true}
+  - {src: fred, id: UNRATE, name: "미국 실업률", unit: "%", region: us, ppy: 12}
+  - {src: fred, id: FEDFUNDS, name: "미국 기준금리(실효)", unit: "%", region: us, ppy: 12}
+  - {src: fred, id: GDPC1, name: "미국 실질 GDP 증가율(전년 동기 대비)", unit: "%", region: us, ppy: 4, yoy: true}
+  - {src: ecos, stat: "901Y009", item: "0", name: "한국 소비자물가 상승률(전년 대비)", unit: "%", region: kr, ppy: 12, yoy: true}
+  - {src: ecos, stat: "722Y001", item: "0101000", name: "한국 기준금리", unit: "%", region: kr, ppy: 12}
+  - {src: ecos, stat: "731Y001", item: "0000001", name: "원/달러 환율(월평균)", unit: "원", region: kr, ppy: 12}
