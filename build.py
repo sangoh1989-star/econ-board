@@ -222,12 +222,23 @@ for item in cfg["indicators"]:
         print("경고: 지표 실패 ->", item["name"], exc)
 
 
+def is_korean_translation(original, translated):
+    if not isinstance(translated, str):
+        return False
+    translated = translated.strip()
+    if not translated or translated == original.strip():
+        return False
+    return bool(re.search(r"[가-힣]", translated))
+
+
 def ko_batch(titles):
+    """Translate a small batch, preserving positions and rejecting untranslated results."""
+    results = [None] * len(titles)
     key = os.environ.get("ANTHROPIC_KEY")
     if key:
         try:
-            prompt = ("다음 영어 기사 제목들을 자연스러운 한국어 뉴스 제목으로 번역하세요. "
-                      "고유명사는 통용되는 표기를 쓰고, 입력과 같은 개수의 JSON 문자열 배열만 출력하세요.\n"
+            prompt = ("다음 영어 기사 제목을 자연스러운 한국어 뉴스 제목으로 번역하세요. "
+                      "고유명사는 통용되는 표기를 쓰고 입력과 같은 개수의 JSON 문자열 배열만 출력하세요.\n"
                       + json.dumps(titles, ensure_ascii=False))
             response = requests.post(
                 "https://api.anthropic.com/v1/messages", timeout=120,
@@ -236,28 +247,64 @@ def ko_batch(titles):
                       "messages": [{"role": "user", "content": prompt}]},
             )
             response.raise_for_status()
-            payload = response.json()
-            raw = payload["content"][0]["text"]
-            translated = json.loads(re.search(r"\[.*\]", raw, re.S).group(0))
-            if len(translated) == len(titles):
-                return translated
+            raw = response.json()["content"][0]["text"]
+            match = re.search(r"\[.*\]", raw, re.S)
+            translated = json.loads(match.group(0)) if match else []
+            if isinstance(translated, list) and len(translated) == len(titles):
+                results = [t if is_korean_translation(o, t) else None
+                           for o, t in zip(titles, translated)]
         except Exception as exc:
             print("경고: Claude 번역 실패 ->", exc)
-    try:
-        from deep_translator import GoogleTranslator
-        return GoogleTranslator(source="en", target="ko").translate_batch(titles)
-    except Exception as exc:
-        print("경고: 번역 실패 ->", exc)
-        return titles
+
+    missing = [i for i, value in enumerate(results) if value is None]
+    if missing:
+        try:
+            from deep_translator import GoogleTranslator
+            for offset in range(0, len(missing), 5):
+                indexes = missing[offset:offset + 5]
+                originals = [titles[i] for i in indexes]
+                try:
+                    batch = GoogleTranslator(source="en", target="ko").translate_batch(originals)
+                    if not isinstance(batch, list) or len(batch) != len(indexes):
+                        batch = [None] * len(indexes)
+                    for i, original, translated in zip(indexes, originals, batch):
+                        if is_korean_translation(original, translated):
+                            results[i] = translated.strip()
+                except Exception as exc:
+                    print("경고: Google 번역 묶음 실패 ->", exc)
+        except Exception as exc:
+            print("경고: Google 번역 준비 실패 ->", exc)
+
+    missing = [i for i, value in enumerate(results) if value is None]
+    if missing:
+        try:
+            from deep_translator import MyMemoryTranslator
+            translator = MyMemoryTranslator(source="en-US", target="ko-KR")
+            for i in missing:
+                try:
+                    translated = translator.translate(titles[i])
+                    if is_korean_translation(titles[i], translated):
+                        results[i] = translated.strip()
+                except Exception as exc:
+                    print("경고: 제목별 보조 번역 실패 ->", exc)
+        except Exception as exc:
+            print("경고: 보조 번역 준비 실패 ->", exc)
+
+    failed = sum(value is None for value in results)
+    if failed:
+        print(f"경고: 한국어 번역에 실패한 영어 제목 {failed}건")
+    return results
 
 
-for category_articles in data["articles"].values():
-    english = [article for article in category_articles if not re.search("[가-힣]", article["title"])]
-    for offset in range(0, len(english), 30):
-        chunk = english[offset:offset + 30]
-        for article, translated in zip(chunk, ko_batch([article["title"] for article in chunk])):
-            if translated and translated != article["title"]:
-                article["orig"], article["title"] = article["title"], translated
+for category, category_articles in data["articles"].items():
+    english = [article for article in category_articles
+               if not re.search(r"[가-힣]", article["title"])]
+    for offset in range(0, len(english), 5):
+        chunk = english[offset:offset + 5]
+        translations = ko_batch([article["title"] for article in chunk])
+        for article, translated in zip(chunk, translations):
+            if is_korean_translation(article["title"], translated):
+                article["orig"], article["title"] = article["title"], translated.strip()
 
 os.makedirs("site", exist_ok=True)
 with open("template.html", encoding="utf-8") as f:
