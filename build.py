@@ -59,8 +59,32 @@ def evidence_score(article):
     return min(hits, 8) + (3 if has_number else 0)
 
 
+TITLE_STOPWORDS = {
+    "a", "an", "the", "and", "or", "to", "of", "in", "on", "for", "with", "as",
+    "at", "by", "from", "after", "over", "into", "is", "are", "was", "will",
+    "new", "says", "say", "how", "why", "what", "this", "that",
+    "속보", "단독", "오늘", "내일", "이번", "관련", "대한", "위한", "공개",
+    "밝혀", "발표", "한다", "했다", "된다", "늘어", "줄어",
+}
+
+
+def title_tokens(title):
+    return {token for token in re.findall(r"[a-z0-9]+|[가-힣]+", title.lower())
+            if len(token) > 1 and token not in TITLE_STOPWORDS}
+
+
+def near_duplicate(left, right):
+    if abs(left["ts"] - right["ts"]) > 4 * 86400:
+        return False
+    a, b = title_tokens(left["title"]), title_tokens(right["title"])
+    if len(a) < 3 or len(b) < 3:
+        return normalize_title(left["title"]) == normalize_title(right["title"])
+    overlap = len(a & b)
+    return overlap >= 3 and overlap / min(len(a), len(b)) >= 0.72
+
+
 def balanced_articles(candidates, max_per_cat, max_per_publisher):
-    """Round-robin publishers by declared source type, then by evidence and recency."""
+    """Pick strong recent stories while limiting publisher dominance and event duplicates."""
     groups = defaultdict(list)
     for article in candidates:
         groups[article["publisher"]].append(article)
@@ -71,7 +95,8 @@ def balanced_articles(candidates, max_per_cat, max_per_publisher):
         key=lambda p: (min(TIER_ORDER.get(a["tier"], 99) for a in groups[p]), p),
     )
 
-    selected, positions, counts = [], {p: 0 for p in publishers}, {p: 0 for p in publishers}
+    selected, positions = [], {p: 0 for p in publishers}
+    counts = {p: 0 for p in publishers}
     seen_urls, seen_titles = set(), set()
     while len(selected) < max_per_cat:
         added = False
@@ -84,7 +109,8 @@ def balanced_articles(candidates, max_per_cat, max_per_publisher):
                 positions[publisher] += 1
                 url_key = (article["cat"], normalize_url(article["url"]))
                 title_key = (article["cat"], normalize_title(article["title"]))
-                if url_key in seen_urls or title_key in seen_titles:
+                if (url_key in seen_urls or title_key in seen_titles
+                        or any(near_duplicate(article, chosen) for chosen in selected)):
                     continue
                 seen_urls.add(url_key)
                 seen_titles.add(title_key)
@@ -95,7 +121,7 @@ def balanced_articles(candidates, max_per_cat, max_per_publisher):
                 break
         if not added:
             break
-    return sorted(selected, key=lambda a: (-a["quality"], -a["ts"]))
+    return selected
 
 
 def articles():
@@ -136,11 +162,6 @@ def articles():
             text = (title + " " + summary).lower()
             if source.get("only") and not any(str(word).lower() in text for word in source["only"]):
                 continue
-            if (source["cat"] in F.get("keyword_cats", [])
-                    and source.get("tier") != "primary"
-                    and not any(str(word).lower() in text for word in F.get("include_any", []))):
-                continue
-
             status["eligible"] += 1
             by_cat[source["cat"]].append({
                 "title": title,

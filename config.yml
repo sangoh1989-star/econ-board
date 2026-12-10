@@ -117,9 +117,8 @@ sources:
 
 filters:
   max_age_days: 14
-  max_per_cat: 40
-  max_per_publisher: 6
-  keyword_cats: [us_econ, kr_econ]
+  max_per_cat: 60
+  max_per_publisher: 8
   exclude_title:
     - "[사설]"
     - "[칼럼]"
@@ -132,29 +131,6 @@ filters:
     - "칼럼"
     - "사설"
   exclude_url: [/opinion, /editorial, /column, /commentary, /op-ed]
-  include_any:
-    - 전년 대비
-    - 전월 대비
-    - 전분기
-    - 역대
-    - 통계
-    - 지표
-    - 지수
-    - 금리
-    - 물가
-    - 고용
-    - 성장률
-    - 수출
-    - year-over-year
-    - from a year
-    - highest since
-    - lowest since
-    - since 20
-    - percent
-    - inflation
-    - unemployment
-    - gdp
-    - index
   # 키워드는 우선순위에만 쓰고 과학기술 기사를 일괄 탈락시키는 조건으로 쓰지 않습니다.
   priority_terms:
     - 전년 대비
